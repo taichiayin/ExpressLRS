@@ -144,6 +144,12 @@ void luaRegisterDevicePingCallback(void (*callback)());
 void sendLuaCommandResponse(struct luaItem_command *cmd, luaCmdStep_e step, const char *message);
 
 extern void luaParamUpdateReq(uint8_t type, uint8_t index, uint8_t arg);
+// 16-bit fields (CRSF_UINT16/CRSF_INT16) are written as two big-endian bytes. The callback
+// signature only carries the first one, so the receiver stores the second byte with
+// luaParamUpdateArg2() before luaParamUpdateReq(), and a 16-bit callback reads the whole
+// value with luaParamLastArg16().
+extern void luaParamUpdateArg2(uint8_t arg2);
+extern uint16_t luaParamLastArg16();
 extern bool luaHandleUpdateParameter();
 
 typedef void (*luaCallback)(struct luaPropertiesCommon *item, uint8_t arg);

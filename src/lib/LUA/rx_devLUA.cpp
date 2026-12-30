@@ -4,6 +4,9 @@
 #include "helpers.h"
 #include "devServoOutput.h"
 #include "deferred.h"
+#if defined(HAS_GYRO)
+#include "gyro_lua.h"
+#endif
 
 #define RX_HAS_SERIAL1 (GPIO_PIN_SERIAL1_TX != UNDEF_PIN || OPT_HAS_SERVO_OUTPUT)
 
@@ -383,6 +386,11 @@ static void luaparamMappingChannelOut(struct luaPropertiesCommon *item, uint8_t 
         pwmModes[lastPos] = '\0';
     }
 
+#if defined(HAS_GYRO)
+    // The gyro servo limit fields follow the selected output channel
+    gyroLuaMappingChannelChanged(arg - 1);
+#endif
+
     // Trigger an event to update the related fields to represent the selected channel
     devicesTriggerEvent();
 }
@@ -594,6 +602,9 @@ static void registerLuaParameters()
     registerLUAParameter(&luaMappingOutputMode, &luaparamMappingOutputMode, luaMappingFolder.common.id);
     registerLUAParameter(&luaMappingInverted, &luaparamMappingInverted, luaMappingFolder.common.id);
     registerLUAParameter(&luaSetFailsafe, &luaparamSetFailsafe);
+#if defined(HAS_GYRO)
+    gyroLuaRegister(luaMappingFolder.common.id);
+#endif
   }
 #endif
 
@@ -660,6 +671,9 @@ static int event()
     setLuaUint8Value(&luaMappingChannelIn, pwmCh->val.inputChannel + 1);
     setLuaTextSelectionValue(&luaMappingOutputMode, pwmCh->val.mode);
     setLuaTextSelectionValue(&luaMappingInverted, pwmCh->val.inverted);
+#if defined(HAS_GYRO)
+    gyroLuaUpdate();
+#endif
   }
 #endif
 

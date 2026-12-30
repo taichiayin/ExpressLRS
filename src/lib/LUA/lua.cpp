@@ -20,12 +20,16 @@ static void (*devicePingCallback)() = nullptr;
 
 #if defined(TARGET_RX) && defined(PLATFORM_STM32)
 #define LUA_MAX_PARAMS 16
+#elif defined(TARGET_RX) && defined(HAS_GYRO)
+// The gyro menu adds ~80 fields on top of the ~25 stock receiver fields
+#define LUA_MAX_PARAMS 128
 #else
 #define LUA_MAX_PARAMS 64
 #endif
 static uint8_t parameterType;
 static uint8_t parameterIndex;
 static uint8_t parameterArg;
+static uint8_t parameterArg2; // second payload byte, only meaningful for 16-bit fields
 static volatile bool UpdateParamReq = false;
 
 static luaItem_folder luaAgentLite = {
@@ -341,9 +345,25 @@ void luaParamUpdateReq(uint8_t type, uint8_t index, uint8_t arg)
   UpdateParamReq = true;
 }
 
+void luaParamUpdateArg2(uint8_t arg2)
+{
+  parameterArg2 = arg2;
+}
+
+uint16_t luaParamLastArg16()
+{
+  return ((uint16_t)parameterArg << 8) | parameterArg2;
+}
+
 void registerLUAParameter(void *definition, luaCallback callback, uint8_t parent)
 {
   luaPropertiesCommon *p = (struct luaPropertiesCommon *)definition;
+  if (lastLuaField + 1 >= LUA_MAX_PARAMS)
+  {
+    // Never write past paramDefinitions[]/paramCallbacks[]; the field is simply not shown
+    DBGLN("LUA_MAX_PARAMS exceeded, dropping [%s]", p->name);
+    return;
+  }
   lastLuaField++;
   p->id = lastLuaField;
   p->parent = parent;
