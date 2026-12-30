@@ -54,7 +54,8 @@ void devicesRegister(device_affinity_t *devices, uint8_t count)
         taskSemaphore = xSemaphoreCreateBinary();
         completeSemaphore = xSemaphoreCreateBinary();
         disableCore0WDT();
-        xTaskCreatePinnedToCore(deviceTask, "deviceTask", 32768, NULL, 0, &xDeviceTask, 0);
+        // priority 1 (was 0) so the gyro AHRS loop on core 0 is not starved by idle-priority work
+        xTaskCreatePinnedToCore(deviceTask, "deviceTask", 32768, NULL, 1, &xDeviceTask, 0);
     #endif
 }
 

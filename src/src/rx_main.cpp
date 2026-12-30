@@ -39,6 +39,10 @@
 #include "devBaro.h"
 #include "devMSPVTX.h"
 #include "devThermal.h"
+#if defined(HAS_GYRO)
+#include "devGyro.h"
+#include "gyro.h"
+#endif
 
 #if defined(PLATFORM_ESP8266)
 #include <user_interface.h>
@@ -104,6 +108,9 @@ device_affinity_t ui_devices[] = {
 #endif
 #ifdef HAS_SERVO_OUTPUT
   {&ServoOut_device, 1},
+#endif
+#if defined(HAS_GYRO)
+  {&Gyro_device, 0},
 #endif
 #ifdef HAS_BARO
   {&Baro_device, 0}, // must come after AnalogVbat_device to slow updates
@@ -2013,10 +2020,17 @@ static void updateSwitchMode()
 
 static void CheckConfigChangePending()
 {
-    if (config.IsModified() && !InBindingMode && connectionState < NO_CONFIG_SAVE_STATES)
+    bool modified = config.IsModified();
+#if defined(HAS_GYRO)
+    if (gyroDetected()) modified |= gyroConfig->IsModified();
+#endif
+    if (modified && !InBindingMode && connectionState < NO_CONFIG_SAVE_STATES)
     {
         LostConnection(false);
         config.Commit();
+#if defined(HAS_GYRO)
+        if (gyroDetected()) gyroConfig->Commit();
+#endif
         devicesTriggerEvent();
         LbtEnableIfRequired();
         Radio.RXnb();

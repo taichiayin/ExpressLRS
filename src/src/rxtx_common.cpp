@@ -8,6 +8,9 @@
 #if defined(USE_I2C)
 #include <Wire.h>
 #endif
+#if defined(HAS_GYRO)
+#include <SPI.h>
+#endif
 
 static const int maxDeferredFunctions = 3;
 
@@ -24,6 +27,11 @@ static deferred_t deferred[maxDeferredFunctions] = {
 };
 
 boolean i2c_enabled = false;
+#if defined(HAS_GYRO)
+// SPI bus for misc devices (gyro)
+boolean spi_enabled = false;
+SPIClass _spi;
+#endif
 
 static void setupWire()
 {
@@ -74,9 +82,29 @@ static void setupWire()
 #endif
 }
 
+#if defined(HAS_GYRO)
+static void setupSPI()
+{
+    int8_t gpio_sck = GPIO_PIN_SPI_SCK;
+    int8_t gpio_miso = GPIO_PIN_SPI_MISO;
+    int8_t gpio_mosi = GPIO_PIN_SPI_MOSI;
+    int8_t gpio_nss = GPIO_PIN_GYRO_NSS;
+
+    if (gpio_sck != UNDEF_PIN && gpio_miso != UNDEF_PIN && gpio_mosi != UNDEF_PIN && gpio_nss != UNDEF_PIN)
+    {
+        DBGLN("Starting SPI on SCK %d, MISO %d, MOSI %d", gpio_sck, gpio_miso, gpio_mosi);
+        _spi.begin(gpio_sck, gpio_miso, gpio_mosi, gpio_nss);
+        spi_enabled = true;
+    }
+}
+#endif
+
 void setupTargetCommon()
 {
     setupWire();
+#if defined(HAS_GYRO)
+    setupSPI();
+#endif
 }
 
 void deferExecutionMicros(unsigned long us, std::function<void()> f)

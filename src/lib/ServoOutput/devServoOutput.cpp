@@ -7,6 +7,11 @@
 #include "logging.h"
 #include "rxtx_intf.h"
 
+#if defined(HAS_GYRO)
+#include "devGyro.h"
+#include "gyro.h"
+#endif
+
 static int8_t servoPins[PWM_MAX_CHANNELS];
 static pwm_channel_t pwmChannels[PWM_MAX_CHANNELS];
 static uint16_t pwmChannelValues[PWM_MAX_CHANNELS];
@@ -112,6 +117,12 @@ static void servosUpdate(unsigned long now)
     {
         newChannelsAvailable = false;
         lastUpdate = now;
+#if defined(HAS_GYRO)
+        if (OPT_HAS_GYRO && gyroDetected())
+        {
+            gyro.mixerInput();
+        }
+#endif
         for (int ch = 0 ; ch < GPIO_PIN_PWM_OUTPUTS_COUNT ; ++ch)
         {
             const rx_config_pwm_t *chConfig = config.GetPwmChannel(ch);
@@ -124,6 +135,13 @@ static void servosUpdate(unsigned long now)
             }
 
             uint16_t us = CRSF_to_US(crsfVal);
+#if defined(HAS_GYRO)
+            if (OPT_HAS_GYRO && gyroDetected())
+            {
+                // Mix in gyro adjustments before handling inversion
+                gyro.mixerOutput(ch, &us);
+            }
+#endif
             // Flip the output around the mid-value if inverted
             // (1500 - usOutput) + 1500
             if (chConfig->val.inverted)
