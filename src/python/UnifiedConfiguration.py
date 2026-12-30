@@ -1,3 +1,4 @@
+import os
 #!/usr/bin/python
 
 import argparse
@@ -116,6 +117,10 @@ def appendConfiguration(source, target, env):
     target_name = env.get('PIOENV', '').upper()
     device_name = env.get('DEVICE_NAME', None)
     config = env.GetProjectOption('board_config', None)
+    # Allow selecting the hardware configuration without a TTY,
+    # e.g. ELRS_UNIFIED_CONFIG=radiomaster.rx_2400.er8 pio run -e ...
+    if config is None:
+        config = os.environ.get('ELRS_UNIFIED_CONFIG') or None
     if 'UNIFIED_' not in target_name and config is None:
         return
 
