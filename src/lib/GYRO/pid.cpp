@@ -51,7 +51,8 @@ float PID::calculate(const float _setpoint, const float _pv)
     const unsigned long now = micros();
     uint32_t t_delta = now - last_update;
     t_delta = t_delta == 0 ? 1 : t_delta; // Stop any chance of div/0
-    const float _dt = 1.0f / (float)t_delta;
+    // Elapsed time in seconds. tau and the gains are in seconds, t_delta is in microseconds.
+    const float dt = (float)t_delta * 1e-6f;
     last_update = now;
 
     // Store input for debugging
@@ -65,7 +66,7 @@ float PID::calculate(const float _setpoint, const float _pv)
     Pout = _Kp * current_error;
 
     // Integral term
-    _integral += current_error * _dt;
+    _integral += current_error * dt;
 
     // Limit the I accumulation within min/max
     _integral = (_integral * _Ki) > _maximum
@@ -78,8 +79,8 @@ float PID::calculate(const float _setpoint, const float _pv)
 
     // Derivative term
     Dout = -(2.0f * _Kd * (pv - prevMeasurement) /* Note: derivative on measurement, therefore minus sign in front of equation! */
-             + (2.0f * tau - (float)t_delta) * Dout) /
-           (2.0f * tau + (float)t_delta);
+             - (2.0f * tau - dt) * Dout) /
+           (2.0f * tau + dt);
     prevMeasurement = pv;
 
     // Calculate total output

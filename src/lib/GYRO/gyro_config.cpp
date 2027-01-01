@@ -253,7 +253,11 @@ void GyroConfig::SetDefaults(bool commit)
             auto axis = (gyro_axis_t)i;
             SetGyroPIDRate(group, axis, GYRO_RATE_VARIABLE_P, 35);
             SetGyroPIDRate(group, axis, GYRO_RATE_VARIABLE_I, 0);
-            SetGyroPIDRate(group, axis, GYRO_RATE_VARIABLE_D, 10);
+            // D defaults to 0. Before the PID time-unit fix (pid.cpp) the D term was ~1/1500 of its
+            // nominal strength at 333Hz, so the old default of 10 was effectively "no D". With the
+            // fix, 10 is a very strong D that amplifies gyro noise into the servos; start from 0
+            // (same behaviour as before) and raise it deliberately while tuning.
+            SetGyroPIDRate(group, axis, GYRO_RATE_VARIABLE_D, 0);
         }
     }
 
